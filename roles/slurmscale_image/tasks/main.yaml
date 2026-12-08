@@ -41,6 +41,36 @@
       {% endfor %}
   when: kernel_modprobe_denylist is defined and kernel_modprobe_denylist is truthy
 
+- name: Create systemd manager drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Raise default open file limit for services and mounts
+  ansible.builtin.copy:
+    dest: /etc/systemd/system.conf.d/nofile.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Manager]
+      DefaultLimitNOFILE={{ nofile_limit }}
+
+- name: Raise open file limit for login sessions
+  ansible.builtin.copy:
+    dest: /etc/security/limits.d/90-nofile.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      *    soft nofile {{ nofile_limit }}
+      *    hard nofile {{ nofile_limit }}
+      root soft nofile {{ nofile_limit }}
+      root hard nofile {{ nofile_limit }}
+
 # /software is mounted as a systemd automount configured via /etc/fstab. The Ansible mount module (at least in
 # ansible.posix 1.5.4) appears to not understand this, and regular `umount` has to be run twice (and can still sometimes
 # fail to fully unmount), thus we systemd-umount first. This does not fail if run repeatedly.
