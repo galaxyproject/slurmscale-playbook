@@ -103,6 +103,16 @@
           delegate_to: localhost
           become: false
 
+        - name: Mark node down so its job is requeued now instead of at ResumeTimeout
+          ansible.builtin.command: scontrol update nodename={{ inventory_hostname }} state=DOWN reason="resume failed"
+          delegate_to: localhost
+          become: false
+
+        - name: Resume the node
+          ansible.builtin.command: scontrol update nodename={{ inventory_hostname }} state=RESUME
+          delegate_to: localhost
+          become: false
+
         - name: Fail due to previous failure
           ansible.builtin.fail:
             msg: failed
